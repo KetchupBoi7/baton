@@ -61,6 +61,15 @@ export function defaultSettings(): Settings {
     replyTimeoutMs: 180_000,
     autoSendDelayMs: isTestMode() ? 400 : 5000,
     defaultCooldownMs: 60 * 60 * 1000,
+    theme: 'system',
+    textSize: 16,
+    closeToTray: false,
+    // Tests never take a system-wide shortcut or show notifications.
+    hotkey: isTestMode() ? '' : 'CommandOrControl+Alt+B',
+    notifyDone: !isTestMode(),
+    startWithWindows: false,
+    // Tests start with fake providers and no setup screen.
+    setupDone: isTestMode(),
   };
 }
 
@@ -101,8 +110,23 @@ export async function getConversation(id: string): Promise<Conversation | undefi
 export async function saveConversation(c: Conversation) {
   c.updatedAt = Date.now();
   data.convs[c.id] = clone(c);
-  data.convIndex = [{ id: c.id, title: c.title, updatedAt: c.updatedAt }, ...data.convIndex.filter((m) => m.id !== c.id)];
+  data.convIndex = [meta(c), ...data.convIndex.filter((m) => m.id !== c.id)];
   changed();
+}
+const meta = (c: Conversation): ConversationMeta => ({ id: c.id, title: c.title, updatedAt: c.updatedAt, ...(c.pinned ? { pinned: true } : {}) });
+
+/** Rename or pin a chat without moving it in the list. */
+export async function updateConversation(id: string, patch: { title?: string; pinned?: boolean }) {
+  const c = data.convs[id];
+  if (!c) throw new Error('That chat no longer exists.');
+  if (patch.title !== undefined) c.title = patch.title.trim().slice(0, 120) || c.title;
+  if (patch.pinned !== undefined) c.pinned = patch.pinned || undefined;
+  data.convIndex = data.convIndex.map((m) => (m.id === id ? meta(c) : m));
+  changed();
+}
+
+export async function allConversations(): Promise<Conversation[]> {
+  return data.convIndex.map((m) => data.convs[m.id]).filter(Boolean).map(clone);
 }
 export async function deleteConversation(id: string) {
   delete data.convs[id];

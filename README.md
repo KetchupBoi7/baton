@@ -36,6 +36,20 @@ downloads it in the background, and installs it when you restart.
 **Signing in:** use email sign-in where you can. Google often blocks "Sign in with Google" inside desktop
 apps ("This browser or app may not be secure"). Baton doesn't try to get around that block.
 
+## Using it
+- **First run:** Baton lists the AIs and opens each one's real sign-in page in its own window. Sign in to at least
+  two; Baton never sees your passwords.
+- **Choose the AI for one message** with the menu beside Send, or leave it on Auto.
+- **Edit** your last message, or **Ask again** for a new answer. Either one replaces the old answer.
+- **Copy** a whole answer (as Markdown) or any code block. Code is coloured on your computer; nothing is loaded
+  from the internet.
+- **Chats:** search everything you've written (Ctrl+K), pin, rename, delete, and export a chat as Markdown or
+  JSON to a file you choose.
+- **Keyboard:** Ctrl+N new chat, Ctrl+K search, Ctrl+Shift+S switch AI, Esc stop the answer, Ctrl+, settings,
+  and Ctrl+Alt+B shows Baton from any app (you can turn this off).
+- **Settings:** light or dark theme, message text size, a notification when an answer finishes while Baton
+  is in the background, keep running in the notification area, start with Windows.
+
 ## How it works
 - `src/renderer/`: the Relay window (chat, providers, settings). It talks to the app only through
   `window.relay` (`src/preload/relay.ts`).
@@ -94,10 +108,8 @@ committing, and add the provider to `tests/unit/fixtures.test.ts`.
 - `npm test`: unit tests (prompt building, routing, limit wording, adapters on synthetic pages).
 - `npm run e2e`: builds the app and runs it under Playwright against two fake provider pages
   (`tests/fake-provider/server.mjs`), covering a normal reply, handoff on a limit, a reply cut off mid-way,
-  all providers limited, signed out, a broken selector, cancelling a handoff and switching by hand.
-- **Recording a page fixture:** open a provider window, press Ctrl+Shift+I → Elements, right-click `<html>` →
-  Copy → Copy outerHTML, and save it under `tests/fixtures/private/` (git-ignored, since it holds your chat).
-  Remove anything personal before sharing it.
+  all providers limited, signed out, a broken selector, cancelling a handoff, switching by hand, choosing the AI
+  for one message, editing your last message, and searching, pinning and renaming chats.
 
 ## Manual "force a limit" checklist
 - [ ] Message in the Relay window → answer appears tagged "via ChatGPT", code blocks intact.
@@ -115,4 +127,4 @@ committing, and add the provider to `tests/unit/fixtures.test.ts`.
 
 ## Roadmap
 Check every provider's message selectors while signed in; summarize-on-handoff; local rolling summary;
-import a chat started on a site; export. Later: optional API-key providers through the same adapter interface.
+import a chat started on a site; compare two AIs side by side; attach text files. Later: optional API-key providers through the same adapter interface.

@@ -10,5 +10,10 @@ const api: RelayApi = {
     ipcRenderer.on('relay:changed', listener);
     return () => ipcRenderer.removeListener('relay:changed', listener);
   },
+  onOpenChat: (cb) => {
+    const listener = (_e: unknown, id: string) => cb(id);
+    ipcRenderer.on('relay:open-chat', listener);
+    return () => ipcRenderer.removeListener('relay:open-chat', listener);
+  },
 };
 contextBridge.exposeInMainWorld('relay', api);

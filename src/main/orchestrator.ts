@@ -2,11 +2,11 @@ import { configFor } from '../adapters';
 import type { ProviderId, ReplyResult } from '../adapters/types';
 import { PromptTooLongError } from '../core/handoffPrompt';
 import type { TurnDown, TurnUp } from '../core/messages';
-import type { Conversation, Turn } from '../core/model';
+import type { Conversation, ProviderSync, Turn } from '../core/model';
 import { providerName } from '../core/providers';
 import { earliestReset, nextAfter, pendingRequest, pickProvider, planPrompt } from '../core/routing';
 import {
-  getConversation, getLive, getSettings, getStatuses, patchLive, saveConversation, setStatus,
+  changes, getConversation, getLive, getSettings, getStatuses, patchLive, saveConversation, setStatus,
 } from './store';
 import { ipcMain } from 'electron';
 import { applyReport, engineContents, ensureEngine, markLimited, newChat, sameUrl, type Engine } from './engines';
@@ -16,7 +16,7 @@ const uid = () => crypto.randomUUID();
 /** The turn in progress, if any. One at a time: the provider tabs are shared. */
 let current: { abort: AbortController; cancelCountdown?: () => void } | undefined;
 
-export async function sendMessage(convId: string | undefined, text: string): Promise<string> {
+export async function sendMessage(convId: string | undefined, text: string, provider?: ProviderId): Promise<string> {
   if (current || (await getLive()).busy) throw new Error('Baton is still busy with the last message.');
   let conv = convId ? await getConversation(convId) : undefined;
   if (!conv) {
@@ -24,10 +24,32 @@ export async function sendMessage(convId: string | undefined, text: string): Pro
     conv = { id: uid(), title: text.slice(0, 60).replace(/\s+/g, ' '), createdAt: now, updatedAt: now, turns: [], sync: {} };
   }
   if (pendingRequest(conv)) throw new Error('The last message has no answer yet. Press Retry, or Switch provider.');
+  if (provider) conv.preferredProvider = provider;
   conv.turns.push({ id: uid(), role: 'user', text, ts: Date.now() });
   await saveConversation(conv);
   void runTurn(conv.id);
   return conv.id;
+}
+
+/**
+ * Replace your last message (and the answers to it) with a new one, and send that.
+ * AI chats that already saw the old message start fresh next time, with the corrected history.
+ */
+export async function editLast(convId: string, text: string, provider?: ProviderId) {
+  if (current || (await getLive()).busy) throw new Error('Baton is still busy with the last message.');
+  const conv = await getConversation(convId);
+  if (!conv) throw new Error('That chat no longer exists.');
+  let i = conv.turns.length - 1;
+  while (i >= 0 && conv.turns[i].role !== 'user') i--;
+  if (i < 0) throw new Error('There is no message to edit.');
+  conv.turns = conv.turns.slice(0, i);
+  for (const [p, sync] of Object.entries(conv.sync) as [ProviderId, ProviderSync | undefined][]) {
+    if (sync && sync.syncedTurns > i) delete conv.sync[p];
+  }
+  if (provider) conv.preferredProvider = provider;
+  conv.turns.push({ id: uid(), role: 'user', text, ts: Date.now() });
+  await saveConversation(conv);
+  void runTurn(conv.id);
 }
 
 export async function retry(convId: string) {
@@ -196,6 +218,7 @@ async function attempt(conv: Conversation, p: ProviderId, signal: AbortSignal): 
       fresh.lastProvider = p;
       fresh.preferredProvider = undefined;
       await saveConversation(fresh);
+      changes.emit('answered', { convId: fresh.id, title: fresh.title, provider: p, text: result.text });
       const st = (await getStatuses())[p];
       if (st?.state === 'downgraded') {
         await patchLive({ notice: { kind: 'downgraded', provider: p, text: st.detail ?? `${name} switched to a weaker model.` } });

@@ -6,6 +6,7 @@ const settings: Settings = {
   order: ['chatgpt', 'claude'],
   enabled: { chatgpt: true, claude: true },
   carryTurns: 8, handoffBudget: 10000, replyTimeoutMs: 1000, autoSendDelayMs: 0, defaultCooldownMs: 3600_000,
+  theme: 'system', textSize: 16, closeToTray: false, hotkey: '', notifyDone: false, startWithWindows: false,
 };
 const now = 1_000_000;
 const t = (role: Turn['role'], text: string, extra: Partial<Turn> = {}): Turn => ({ id: text, role, text, ts: 0, ...extra });

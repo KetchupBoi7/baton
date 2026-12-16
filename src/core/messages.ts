@@ -4,7 +4,8 @@ import type { ProviderInfo } from './providers';
 
 /** Relay window → main process. */
 export type UiCommand =
-  | { type: 'send'; convId?: string; text: string }
+  | { type: 'send'; convId?: string; text: string; provider?: ProviderId }
+  | { type: 'edit-last'; convId: string; text: string; provider?: ProviderId }
   | { type: 'retry'; convId: string }
   | { type: 'stop' }
   | { type: 'cancel-countdown' }
@@ -14,9 +15,14 @@ export type UiCommand =
   | { type: 'check-providers' }
   | { type: 'save-settings'; settings: Settings }
   | { type: 'delete-conversation'; convId: string }
-  | { type: 'install-update' };
+  | { type: 'install-update' }
+  | { type: 'copy-text'; text: string }
+  | { type: 'rename-conversation'; convId: string; title: string }
+  | { type: 'pin-conversation'; convId: string; pinned: boolean }
+  | { type: 'export-conversation'; convId: string; format: 'md' | 'json' }
+  | { type: 'search'; query: string };
 
-export type UiResponse = { ok: true; convId?: string } | { ok: false; error: string };
+export type UiResponse = { ok: true; convId?: string; ids?: string[]; saved?: string } | { ok: false; error: string };
 
 /** Everything the Relay window shows. */
 export interface Snapshot {
@@ -33,6 +39,8 @@ export interface RelayApi {
   command(cmd: UiCommand): Promise<UiResponse>;
   snapshot(convId?: string): Promise<Snapshot>;
   onChange(cb: () => void): () => void;
+  /** A notification was clicked: show that chat. */
+  onOpenChat(cb: (convId: string) => void): () => void;
 }
 
 /** Provider page (engine preload) → main process. */

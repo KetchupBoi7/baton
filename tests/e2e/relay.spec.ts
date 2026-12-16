@@ -18,7 +18,12 @@ const test = base.extend<{ app: ElectronApplication; relay: Page }>({
     const proc = app.process();
     await Promise.race([app.close().catch(() => undefined), new Promise((r) => setTimeout(r, 10_000))]);
     if (proc.exitCode === null) proc.kill();
-    fs.rmSync(dir, { recursive: true, force: true });
+    // Windows can hold the folder a moment after the app exits; a leftover temp folder is not a failure.
+    try {
+      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch {
+      /* left in %TEMP% */
+    }
   },
   relay: async ({ app }, use) => {
     const page = await app.firstWindow();
@@ -90,7 +95,7 @@ test('stops and keeps your message when every provider is limited', async ({ rel
   await send(relay, 'anyone there?');
   await expect(relay.locator('.notice.error')).toContainText('No provider can answer right now');
   await expect(relay.locator('.waiting button', { hasText: 'Retry' })).toBeVisible();
-  await expect(relay.locator('.turn.user')).toHaveText('anyone there?');
+  await expect(relay.locator('.turn.user .plain')).toHaveText('anyone there?');
 });
 
 test('skips a provider you are signed out of', async ({ relay }) => {
@@ -133,4 +138,56 @@ test('"Switch provider" sends the next message to the next provider with the his
   await send(relay, 'beta');
   await expect(answers(relay).last()).toContainText('Reply 1 from B');
   expect((await received('b'))[0]).toContain('User: alpha');
+});
+
+test('you can pick which AI answers a message', async ({ relay }) => {
+  await relay.getByLabel('Which AI answers this message').selectOption('fake-b');
+  await send(relay, 'for B only');
+  await expect(answers(relay).last().locator('.via')).toHaveText('via Fake B');
+  expect(await received('a')).toEqual([]);
+  // The choice is for one message: the next goes wherever Baton routes it.
+  await expect(relay.getByLabel('Which AI answers this message')).toHaveValue('');
+});
+
+test('editing your last message replaces it and its answer', async ({ relay }) => {
+  await send(relay, 'wrong question');
+  await expect(answers(relay).last()).toContainText('Reply 1 from A');
+  await relay.getByRole('button', { name: 'Edit' }).click();
+  const box = relay.locator('.composer textarea');
+  await expect(box).toHaveValue('wrong question');
+  await box.fill('right question');
+  await relay.getByRole('button', { name: 'Send edit' }).click();
+  await expect(answers(relay)).toHaveCount(1);
+  await expect(relay.locator('.turn.user')).toHaveCount(1);
+  await expect(relay.locator('.turn.user')).toContainText('right question');
+  await expect(answers(relay).last()).toContainText('from A');
+  // A's chat saw the wrong question, so it starts again with the corrected history.
+  expect((await received('a')).at(-1)).toContain('right question');
+});
+
+test('chats can be searched, pinned and renamed', async ({ relay }) => {
+  await send(relay, 'about apples');
+  await expect(answers(relay).last()).toContainText('Reply 1 from A');
+  await relay.keyboard.press('Control+n');
+  await send(relay, 'about pears');
+  await expect(answers(relay).last()).toContainText('from A');
+  const chats = relay.locator('.convs .conv');
+  await expect(chats).toHaveCount(2);
+
+  await relay.keyboard.press('Control+k');
+  await relay.keyboard.type('apples');
+  await expect(chats).toHaveCount(1);
+  await expect(chats.first()).toContainText('about apples');
+  await relay.keyboard.press('Escape');
+  await expect(chats).toHaveCount(2);
+
+  await relay.getByRole('button', { name: 'Options for about apples' }).click();
+  await relay.getByRole('menuitem', { name: 'Pin to top' }).click();
+  await expect(chats.first()).toContainText('about apples');
+
+  await relay.getByRole('button', { name: 'Options for about apples' }).click();
+  await relay.getByRole('menuitem', { name: 'Rename' }).click();
+  await relay.getByLabel('Chat name').fill('Fruit notes');
+  await relay.keyboard.press('Enter');
+  await expect(chats.first()).toContainText('Fruit notes');
 });

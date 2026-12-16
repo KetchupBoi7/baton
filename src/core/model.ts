@@ -31,12 +31,15 @@ export interface Conversation {
   /** Provider to use next (set by "Switch now"). */
   preferredProvider?: ProviderId;
   sync: Partial<Record<ProviderId, ProviderSync>>;
+  /** Kept at the top of the chat list. */
+  pinned?: boolean;
 }
 
 export interface ConversationMeta {
   id: string;
   title: string;
   updatedAt: number;
+  pinned?: boolean;
 }
 
 export type ProviderState = 'unknown' | 'ready' | 'not-signed-in' | 'limited' | 'broken' | 'downgraded';
@@ -60,6 +63,20 @@ export interface Settings {
   autoSendDelayMs: number;
   /** How long a limited provider is skipped when the site gives no reset time. */
   defaultCooldownMs: number;
+  /** Look of the Baton window. */
+  theme: 'system' | 'light' | 'dark';
+  /** Text size of messages, in pixels. */
+  textSize: number;
+  /** Closing the window keeps Baton running in the notification area. */
+  closeToTray: boolean;
+  /** Keyboard shortcut that shows Baton from anywhere ('' = off). */
+  hotkey: string;
+  /** A Windows notification when an answer finishes while Baton isn't in front. */
+  notifyDone: boolean;
+  /** Start Baton when you sign in to Windows (it starts in the notification area). */
+  startWithWindows: boolean;
+  /** You finished (or skipped) the first-run setup. */
+  setupDone?: boolean;
   /** Providers that had an adapter when settings were last saved (so new ones can start switched on). */
   knownProviders?: ProviderId[];
 }
