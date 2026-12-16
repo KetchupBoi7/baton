@@ -30,6 +30,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Fetch Electron now, so the first end-to-end test doesn't spend its time downloading it.
+      - run: node node_modules/electron/install.js
 
       - name: Tag matches package.json
         id: ver
