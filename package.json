@@ -1,0 +1,34 @@
+{
+  "name": "baton",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Desktop app: one chat window that relays your conversation across the free AI chat websites you are signed in to.",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "electron-vite build && playwright test"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2",
+    "preact": "^11.3.0",
+    "turndown": "^7.2.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/turndown": "^5.0.6",
+    "electron": "^45.7.0",
+    "electron-vite": "^6.0.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "main": "out/main/index.js",
+  "productName": "Baton"
+}
