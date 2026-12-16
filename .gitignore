@@ -4,3 +4,7 @@ dist/
 test-results/
 playwright-report/
 tests/fixtures/private/
+release/
+site/node_modules/
+site/dist/
+site/rb-raw/

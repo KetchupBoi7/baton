@@ -10,7 +10,8 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "electron-vite build && playwright test"
+    "e2e": "electron-vite build && playwright test",
+    "dist": "electron-vite build && electron-builder --win --publish never"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
@@ -23,6 +24,7 @@
     "@types/node": "^26.6.12",
     "@types/turndown": "^5.0.6",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "jsdom": "^31.3.0",
     "typescript": "^7.0.2",
@@ -30,5 +32,31 @@
     "vitest": "^5.1.2"
   },
   "main": "out/main/index.js",
-  "productName": "Baton"
+  "productName": "Baton",
+  "author": "KetchupBoi7",
+  "homepage": "https://ketchupboi7.github.io/baton/",
+  "build": {
+    "appId": "io.github.ketchupboi7.baton",
+    "productName": "Baton",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Baton-Setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Baton"
+    }
+  }
 }

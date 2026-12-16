@@ -13,7 +13,12 @@ in the app's own browser storage.
 > CAPTCHAs, and never tries to get around a usage limit: when a provider says you're out, Baton stops
 > using it and moves on. Use it at your own risk.
 
-## Run it
+## Download
+Get the Windows installer from the [Baton website](https://ketchupboi7.github.io/baton/) or the
+[latest release](https://github.com/KetchupBoi7/baton/releases/latest). Windows may warn that the app isn't
+code-signed: choose More info, then Run anyway.
+
+## Run it from source
 1. `npm install` (downloads Electron the first time).
 2. `npm run build`, then `npm start`. (Or `npm run dev` while changing the code.)
 3. In **Providers**, click **Open** next to each provider and sign in in the window that appears, then close it.
@@ -51,6 +56,13 @@ so a new banner text is a one-line regex addition.
 
 **The ChatGPT and Claude selectors are drafts** written from the sites as of late 2025. Check them on
 your signed-in pages before relying on them.
+
+## Building the installer and the website
+- `npm run dist` builds `release/Baton-Setup.exe`. Attach it to a GitHub release with the same file name,
+  so the website's download link (`releases/latest/download/Baton-Setup.exe`) always gets the newest one.
+- `site/` is the download page (React + Vite, with animated text from [React Bits](https://reactbits.dev)).
+  `cd site`, `npm install`, `npm run dev`. Pushing changes under `site/` to `main` publishes it to GitHub Pages.
+- `node scripts/make-icon.mjs` redraws the pixel-art icon.
 
 ## Tests
 - `npm test`: unit tests (prompt building, routing, limit wording, adapters on synthetic pages).
