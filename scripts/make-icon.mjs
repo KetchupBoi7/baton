@@ -1,26 +1,28 @@
-// Draws Baton's pixel-art icon (a relay baton in white on black) as PNG files.
+// Draws Baton's pixel-art icon (a tracking box catching a baton, white and grey on black) as PNG files.
 // Usage: node scripts/make-icon.mjs
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
+// '#' white, '+' grey. A tracking box catching the baton, with the dashed ray it arrived on.
 const GLYPH = [
   '................',
   '................',
-  '............##..',
-  '...........####.',
-  '..........####..',
-  '.........####...',
-  '........#..#....',
-  '.......####.....',
-  '......####......',
-  '.....#..#.......',
-  '....####........',
-  '...####.........',
-  '..####..........',
-  '...##...........',
+  '...###....###...',
+  '...#........#...',
+  '...#........#...',
+  '................',
+  '................',
+  '+.+..######.....',
+  '+.+..######.....',
+  '................',
+  '................',
+  '...#........#...',
+  '...#........#...',
+  '...###....###...',
   '................',
   '................',
 ];
+const SHADE = { '#': 255, '+': 140 };
 
 function crc32(buf) {
   let c, crc = 0xffffffff;
@@ -44,8 +46,8 @@ function png(size) {
   for (let y = 0; y < size; y++) {
     raw[y * (size * 3 + 1)] = 0;
     for (let x = 0; x < size; x++) {
-      const on = GLYPH[Math.floor(y / cell)][Math.floor(x / cell)] === '#';
-      raw.fill(on ? 255 : 0, y * (size * 3 + 1) + 1 + x * 3, y * (size * 3 + 1) + 4 + x * 3);
+      const shade = SHADE[GLYPH[Math.floor(y / cell)][Math.floor(x / cell)]] ?? 0;
+      raw.fill(shade, y * (size * 3 + 1) + 1 + x * 3, y * (size * 3 + 1) + 4 + x * 3);
     }
   }
   const ihdr = Buffer.alloc(13);
