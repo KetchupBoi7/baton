@@ -3,7 +3,10 @@ import type { ProviderId } from '../adapters/types';
 export interface Turn {
   id: string;
   role: 'user' | 'assistant';
+  /** Markdown: what handoffs carry. */
   text: string;
+  /** The answer as the provider formatted it, cleaned; shown instead of `text` when present. */
+  html?: string;
   provider?: ProviderId;
   /** The reply was cut off by a limit; the next provider was asked to finish it. */
   partial?: boolean;
@@ -77,5 +80,7 @@ export interface LiveState {
   provider?: ProviderId;
   /** Markdown streamed so far for the reply in progress. */
   draft?: string;
+  /** The same reply as the provider formats it. */
+  draftHtml?: string;
   notice?: Notice;
 }

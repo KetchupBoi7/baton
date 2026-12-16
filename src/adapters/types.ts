@@ -16,11 +16,12 @@ export interface HealthReport {
   missing: string[];
 }
 
+/** `html`: the reply (or partial) as the site formatted it, cleaned; shown to you instead of the Markdown. */
 export type ReplyResult =
-  | { status: 'done'; text: string }
-  | { status: 'limited'; limit: LimitState; partial?: string }
-  | { status: 'timeout'; partial?: string }
-  | { status: 'error'; message: string; partial?: string; /** A selector is broken. */ broken?: boolean };
+  | { status: 'done'; text: string; html?: string }
+  | { status: 'limited'; limit: LimitState; partial?: string; html?: string }
+  | { status: 'timeout'; partial?: string; html?: string }
+  | { status: 'error'; message: string; partial?: string; html?: string; /** A selector is broken. */ broken?: boolean };
 
 /**
  * Everything a provider's site needs, as data. A site UI change should only
@@ -65,7 +66,7 @@ export interface ProviderAdapter {
   isGenerating(): boolean;
   sendPrompt(text: string): Promise<void>;
   streamReply(
-    onDelta: (markdown: string) => void,
+    onDelta: (markdown: string, html?: string) => void,
     opts: { timeoutMs: number; signal: AbortSignal; tick: (cb: () => void) => () => void },
   ): Promise<ReplyResult>;
   stopGenerating(): void;

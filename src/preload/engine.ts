@@ -67,14 +67,14 @@ async function start(a: ProviderAdapter) {
     }
     up({ type: 'sent' });
     let lastPosted = 0;
-    let queued: string | undefined;
+    let queued: { markdown: string; html?: string } | undefined;
     const result = await a.streamReply(
-      (markdown) => {
+      (markdown, html) => {
         // At most ~4 updates a second back to the Relay window.
-        queued = markdown;
+        queued = { markdown, html };
         if (Date.now() - lastPosted > 250) {
           lastPosted = Date.now();
-          up({ type: 'delta', markdown });
+          up({ type: 'delta', ...queued });
           queued = undefined;
         }
       },
@@ -88,7 +88,7 @@ async function start(a: ProviderAdapter) {
       },
     );
     turns.delete(turnId);
-    if (queued !== undefined) up({ type: 'delta', markdown: queued });
+    if (queued !== undefined) up({ type: 'delta', ...queued });
     up({ type: 'result', result, url: location.href });
   });
 }

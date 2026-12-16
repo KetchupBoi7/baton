@@ -90,6 +90,21 @@ export function toMarkdown(el: Element): string {
     td = new TurndownService({ codeBlockStyle: 'fenced', headingStyle: 'atx', bulletListMarker: '-' });
     td.remove(['button', 'style', 'script']);
     td.remove((node) => node.nodeName.toLowerCase() === 'svg');
+    // Tables as Markdown pipe tables (turndown alone flattens them into one cell per line).
+    td.addRule('table', {
+      filter: 'table',
+      replacement: (_content, node) => {
+        const cell = (c: Element) => (c.textContent ?? '').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|');
+        const rows = Array.from((node as Element).querySelectorAll('tr')).map((tr) =>
+          Array.from(tr.querySelectorAll('th, td')).map(cell),
+        );
+        if (!rows.length) return '';
+        const width = Math.max(...rows.map((r) => r.length));
+        const line = (r: string[]) => '| ' + Array.from({ length: width }, (_, i) => r[i] ?? '').join(' | ') + ' |';
+        const [head, ...body] = rows;
+        return '\n\n' + [line(head), line(Array(width).fill('---')), ...body.map(line)].join('\n') + '\n\n';
+      },
+    });
     td.addRule('fencedWithLanguage', {
       filter: (node) => node.nodeName === 'PRE' && !!node.querySelector('code'),
       replacement: (_content, node) => {
@@ -100,4 +115,60 @@ export function toMarkdown(el: Element): string {
     });
   }
   return td.turndown((el as HTMLElement).innerHTML ?? '').trim();
+}
+
+/** Tags that carry an answer's structure; anything else is unwrapped (its text kept). */
+const KEEP_TAGS = new Set([
+  'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'sub', 'sup',
+  'a', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'caption', 'span', 'div', 'details', 'summary', 'kbd', 'mark',
+]);
+/** Removed with their contents: controls, decoration and anything that loads from elsewhere. */
+const DROP = 'button, svg, img, picture, video, audio, iframe, canvas, script, style, noscript, template, form, input, textarea, select, [aria-hidden="true"], [hidden], [role="button"], [role="toolbar"]';
+
+/**
+ * The answer as the site shows it (headings, lists, tables, code, maths, links),
+ * stripped to plain structure: no site classes, styles, scripts, controls or images.
+ * Maths keeps its MathML, which Chromium draws by itself.
+ */
+export function toCleanHtml(el: Element): string {
+  const root = el.cloneNode(true) as Element;
+  root.querySelectorAll(DROP).forEach((n) => {
+    // KaTeX hides its drawn maths from screen readers and keeps the MathML: keep the MathML.
+    if (n.closest('math')) return;
+    n.remove();
+  });
+  const walk = (node: Element) => {
+    for (const child of Array.from(node.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (child.closest('math')) {
+        // MathML: keep tags and their attributes as they are, minus anything active.
+        for (const a of Array.from(child.attributes)) if (/^on|href/i.test(a.name)) child.removeAttribute(a.name);
+        continue;
+      }
+      if (tag === 'math') {
+        child.removeAttribute('style');
+        walk(child);
+        continue;
+      }
+      walk(child);
+      if (!KEEP_TAGS.has(tag)) {
+        child.replaceWith(...Array.from(child.childNodes));
+        continue;
+      }
+      const lang = tag === 'code' ? (child.className.match(/language-[\w+-]+/) ?? [])[0] : undefined;
+      for (const a of Array.from(child.attributes)) {
+        const keep =
+          (tag === 'a' && a.name === 'href' && /^https?:/i.test(a.value)) ||
+          ((tag === 'td' || tag === 'th') && /^(colspan|rowspan)$/.test(a.name)) ||
+          (tag === 'ol' && a.name === 'start');
+        if (!keep) child.removeAttribute(a.name);
+      }
+      if (lang) child.className = lang;
+      // Syntax colouring spans are the site's styling; keep the code as plain text.
+      if (tag === 'code') child.textContent = child.textContent ?? '';
+    }
+  };
+  walk(root);
+  return root.innerHTML.replace(/\s*\n\s*\n+/g, '\n').trim();
 }

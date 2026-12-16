@@ -51,5 +51,5 @@ export type TurnDown =
   | { type: 'abort' };
 export type TurnUp =
   | { type: 'sent' }
-  | { type: 'delta'; markdown: string }
+  | { type: 'delta'; markdown: string; html?: string }
   | { type: 'result'; result: ReplyResult; url: string };

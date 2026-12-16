@@ -6,7 +6,7 @@ import { Markdown } from './Markdown';
 export function ChatView({ conv, live }: { conv?: Conversation; live: LiveState }) {
   const end = useRef<HTMLDivElement>(null);
   const streaming = live.busy && live.convId === conv?.id;
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [conv?.turns.length, live.draft]);
+  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [conv?.turns.length, live.draft, live.draftHtml]);
 
   if (!conv) {
     return (
@@ -29,13 +29,13 @@ export function ChatView({ conv, live }: { conv?: Conversation; live: LiveState 
               {t.partial && <span class="tag">cut off, continued below</span>}
             </div>
           )}
-          {t.role === 'user' ? <div class="plain">{t.text}</div> : <Markdown text={t.text} />}
+          {t.role === 'user' ? <div class="plain">{t.text}</div> : <Markdown text={t.text} html={t.html} />}
         </div>
       ))}
       {streaming && (
         <div class="turn assistant live">
           <div class="via">{live.provider ? `${providerName(live.provider)} is answering…` : 'Choosing a provider…'}</div>
-          {live.draft ? <Markdown text={live.draft} /> : <Dots />}
+          {live.draft ? <Markdown text={live.draft} html={live.draftHtml} /> : <Dots />}
         </div>
       )}
       <div ref={end} />

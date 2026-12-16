@@ -66,7 +66,7 @@ type Outcome = { next: true; reason: string } | { next: false };
 async function runTurn(convId: string, firstReason?: string) {
   const abort = new AbortController();
   current = { abort };
-  await patchLive({ busy: true, convId, draft: '', provider: undefined, notice: undefined });
+  await patchLive({ busy: true, convId, draft: '', draftHtml: undefined, provider: undefined, notice: undefined });
   const tried = new Set<ProviderId>();
   const failures: string[] = [];
   let reason = firstReason;
@@ -98,7 +98,7 @@ async function runTurn(convId: string, firstReason?: string) {
           return;
         }
       }
-      await patchLive({ provider: p, draft: '', notice: undefined });
+      await patchLive({ provider: p, draft: '', draftHtml: undefined, notice: undefined });
       const outcome = await attempt(conv, p, abort.signal);
       if (!outcome.next) return;
       reason = outcome.reason;
@@ -108,7 +108,7 @@ async function runTurn(convId: string, firstReason?: string) {
     await patchLive({ notice: { kind: 'error', text: String((e as Error).message ?? e) } });
   } finally {
     current = undefined;
-    await patchLive({ busy: false, draft: undefined, provider: undefined });
+    await patchLive({ busy: false, draft: undefined, draftHtml: undefined, provider: undefined });
   }
 }
 
@@ -183,6 +183,7 @@ async function attempt(conv: Conversation, p: ProviderId, signal: AbortSignal): 
   const fresh = (await getConversation(conv.id)) ?? conv;
   const addAssistant = (text: string, partial: boolean) => {
     const t: Turn = { id: uid(), role: 'assistant', text, provider: p, ts: Date.now() };
+    if (result.html) t.html = result.html;
     if (partial) t.partial = true;
     fresh.turns.push(t);
     fresh.sync[p] = { syncedTurns: fresh.turns.length, chatUrl: engine.url };
@@ -254,7 +255,7 @@ function runOnEngine(p: ProviderId, prompt: string, timeoutMs: number, signal: A
     };
     const onUp = (e: Electron.IpcMainEvent, m: { turnId: string; msg: TurnUp }) => {
       if (e.sender !== wc || m.turnId !== turnId) return;
-      if (m.msg.type === 'delta') void patchLive({ draft: m.msg.markdown });
+      if (m.msg.type === 'delta') void patchLive({ draft: m.msg.markdown, draftHtml: m.msg.html });
       if (m.msg.type === 'result') finish({ ...m.msg.result, url: m.msg.url });
     };
     // A full page load (not an in-app route change) means the reply is lost.
