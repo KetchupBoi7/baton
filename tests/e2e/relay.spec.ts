@@ -14,7 +14,10 @@ const test = base.extend<{ app: ElectronApplication; relay: Page }>({
       env: { ...process.env, RELAY_TEST: '1', RELAY_USER_DATA: dir },
     });
     await use(app);
-    await app.close();
+    // A clean quit, but never let a slow shutdown (seen on GitHub's runners) fail a test that passed.
+    const proc = app.process();
+    await Promise.race([app.close().catch(() => undefined), new Promise((r) => setTimeout(r, 10_000))]);
+    if (proc.exitCode === null) proc.kill();
     fs.rmSync(dir, { recursive: true, force: true });
   },
   relay: async ({ app }, use) => {
