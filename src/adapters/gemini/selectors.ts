@@ -1,8 +1,9 @@
 import type { SelectorConfig } from '../types';
 
 /**
- * Gemini (gemini.google.com). Prompt box, send button and sign-in check were checked against the live site in
- * December 2026; the message selectors are drafts until checked while signed in.
+ * Gemini (gemini.google.com). Checked end to end while signed in, December 2026: send, stream, finish, and a
+ * heading, list, table and code block in the answer (tests/fixtures/gemini). Gemini's page uses Trusted Types,
+ * so page code here must never turn HTML strings into elements (see toMarkdown in ../dom.ts).
  * See README "Fixing a selector" when the site changes.
  */
 export const geminiSelectors: SelectorConfig = {

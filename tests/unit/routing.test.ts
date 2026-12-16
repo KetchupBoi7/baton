@@ -35,6 +35,20 @@ describe('pickProvider', () => {
   });
 });
 
+describe('signed-out and broken providers', () => {
+  const st = (state: 'not-signed-in' | 'broken') => ({ state, checkedAt: now });
+  it('picks a signed-in provider before one whose last check said signed out', () => {
+    expect(pickProvider(conv([]), settings, { chatgpt: st('not-signed-in') }, now)).toBe('claude');
+    expect(pickProvider(conv([], { preferredProvider: 'chatgpt' }), settings, { chatgpt: st('broken') }, now)).toBe('claude');
+  });
+  it('still tries it when nothing else is left (the status may be out of date)', () => {
+    expect(pickProvider(conv([]), settings, { chatgpt: st('not-signed-in') }, now, new Set(['claude']))).toBe('chatgpt');
+  });
+  it('"Switch provider" never picks a signed-out provider', () => {
+    expect(nextAfter('chatgpt', settings, { claude: st('not-signed-in') }, now)).not.toBe('claude');
+  });
+});
+
 describe('nextAfter / earliestReset', () => {
   it('wraps round the order', () => {
     expect(nextAfter('claude', settings, {}, now)).toBe('chatgpt');

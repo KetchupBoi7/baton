@@ -25,8 +25,8 @@ const STEPS = [
 const PROVIDERS = [
   ['ChatGPT', 'works'],
   ['Claude', 'early'],
-  ['Gemini', 'early'],
-  ['DeepSeek', 'early'],
+  ['Gemini', 'works'],
+  ['DeepSeek', 'works'],
   ['Le Chat', 'early'],
   ['Copilot', 'early'],
   ['Perplexity', 'early'],

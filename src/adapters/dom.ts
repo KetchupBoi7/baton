@@ -83,6 +83,82 @@ export function typeInto(el: Element, text: string): boolean {
 
 export { composerText };
 
+/**
+ * Some sites draw code blocks with a code editor (CodeMirror: one div per line) instead
+ * of <pre><code>. Rewrite those as plain <pre><code class="language-x">, with the
+ * language as a label line, so both the display and the Markdown keep them as code.
+ * Works on a copy: never call this on the live page.
+ */
+function normalizeCodeBlocks(root: Element): void {
+  const doc = root.ownerDocument;
+  const editors = new Set<Element>();
+  root.querySelectorAll('[data-code-block], .cm-editor').forEach((el) => {
+    if (el.closest('pre')) return;
+    // The outermost wrapper of this block (ChatGPT keeps the whole code in data-chatgpt-copy-code).
+    const box = el.closest('[data-chatgpt-copy-code]') ?? el.closest('[data-code-block]') ?? el;
+    if (root.contains(box) && box !== root) editors.add(box);
+  });
+  for (const box of editors) {
+    if (!box.isConnected && !root.contains(box)) continue;
+    const lines = [...box.querySelectorAll('.cm-line')];
+    const text = lines.length
+      ? lines.map((l) => l.textContent ?? '').join('\n')
+      : (box.getAttribute('data-chatgpt-copy-code') ?? box.textContent ?? '');
+    const lang = (
+      box.getAttribute('data-language') ??
+      box.querySelector('[data-language]')?.getAttribute('data-language') ??
+      ''
+    ).toLowerCase().replace(/[^\w+-]/g, '');
+    const pre = doc.createElement('pre');
+    if (lang) {
+      const label = doc.createElement('div');
+      label.textContent = lang;
+      pre.appendChild(label);
+    }
+    const code = doc.createElement('code');
+    if (lang) code.className = `language-${lang}`;
+    code.textContent = text.replace(/\n+$/, '');
+    pre.appendChild(code);
+    box.replaceWith(pre);
+  }
+  // A <pre> with no <code> inside (DeepSeek): keep its text as one code element, so it is shown
+  // and handed over as a code block. A one-word label just before it is taken as the language.
+  root.querySelectorAll('pre').forEach((pre) => {
+    if (pre.querySelector('code')) return;
+    const code = doc.createElement('code');
+    code.textContent = (pre.textContent ?? '').replace(/\n+$/, '');
+    const label = labelBefore(pre);
+    if (label) code.className = `language-${label}`;
+    pre.replaceChildren(code);
+  });
+}
+
+/** The language label a site shows above a code block, e.g. "python", if there is one. */
+function labelBefore(pre: Element): string | undefined {
+  for (let el: Element | null = pre; el && el.parentElement; el = el.parentElement) {
+    const prev = el.previousElementSibling;
+    if (prev) {
+      const words = (prev.textContent ?? '').trim().split(/\s+/);
+      const word = words.length === 1 ? words[0].toLowerCase() : '';
+      return word && word.length <= 20 && /^[a-z][\w+#.-]*$/.test(word) ? word.replace(/[^\w+-]/g, '') : undefined;
+    }
+  }
+  return undefined;
+}
+
+/** Removes the site's controls and framework comments from a copy of an answer. */
+function stripControls(root: Element): void {
+  const comments = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+  const dead: Node[] = [];
+  for (let c = comments.nextNode(); c; c = comments.nextNode()) dead.push(c);
+  dead.forEach((c) => c.parentNode?.removeChild(c));
+  root.querySelectorAll(DROP).forEach((n) => {
+    // KaTeX hides its drawn maths from screen readers and keeps the MathML: keep the MathML.
+    if (n.closest('math')) return;
+    n.remove();
+  });
+}
+
 let td: TurndownService | undefined;
 /** The rendered answer as Markdown, so code blocks and lists survive. */
 export function toMarkdown(el: Element): string {
@@ -114,7 +190,12 @@ export function toMarkdown(el: Element): string {
       },
     });
   }
-  return td.turndown((el as HTMLElement).innerHTML ?? '').trim();
+  const copy = el.cloneNode(true) as Element;
+  stripControls(copy);
+  normalizeCodeBlocks(copy);
+  // Pass the element itself, never its HTML as a string: turndown would parse the string with
+  // document.write, which sites using Trusted Types (Gemini) block, so no reply would ever arrive.
+  return td.turndown(copy as HTMLElement).trim();
 }
 
 /** Tags that carry an answer's structure; anything else is unwrapped (its text kept). */
@@ -133,11 +214,8 @@ const DROP = 'button, svg, img, picture, video, audio, iframe, canvas, script, s
  */
 export function toCleanHtml(el: Element): string {
   const root = el.cloneNode(true) as Element;
-  root.querySelectorAll(DROP).forEach((n) => {
-    // KaTeX hides its drawn maths from screen readers and keeps the MathML: keep the MathML.
-    if (n.closest('math')) return;
-    n.remove();
-  });
+  stripControls(root);
+  normalizeCodeBlocks(root);
   const walk = (node: Element) => {
     for (const child of Array.from(node.children)) {
       const tag = child.tagName.toLowerCase();

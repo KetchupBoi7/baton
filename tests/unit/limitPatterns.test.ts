@@ -35,6 +35,20 @@ describe('parseResetTime', () => {
   it('reads "until 3 PM" as today 3pm', () => {
     expect(parseResetTime('out of free messages until 3 PM', now)).toBe(new Date(2026, 11, 16, 15, 0).getTime());
   });
+  it('reads "in 2 hours and 15 minutes"', () => {
+    expect(parseResetTime('Try again in 2 hours and 15 minutes', now)).toBe(now.getTime() + 135 * 60_000);
+  });
+  it('reads "in 1 hr 5 min" and "in 3h 30m"', () => {
+    expect(parseResetTime('limit resets in 1 hr 5 min', now)).toBe(now.getTime() + 65 * 60_000);
+    expect(parseResetTime('resets in 3h 30m', now)).toBe(now.getTime() + 210 * 60_000);
+  });
+  it('reads "tomorrow at 9 AM"', () => {
+    expect(parseResetTime('You can send more messages tomorrow at 9 AM', now)).toBe(new Date(2026, 11, 17, 9, 0).getTime());
+    expect(parseResetTime('Resets tomorrow at 5 PM', now)).toBe(new Date(2026, 11, 17, 17, 0).getTime());
+  });
+  it('does not read "in" inside other words', () => {
+    expect(parseResetTime('remaining 3 messages', now)).toBeUndefined();
+  });
   it('reads "after 1:30 PM" as tomorrow when already past', () => {
     expect(parseResetTime('resets after 1:30 PM', now)).toBe(new Date(2026, 11, 17, 13, 30).getTime());
   });

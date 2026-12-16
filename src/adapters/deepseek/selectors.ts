@@ -1,8 +1,8 @@
 import type { SelectorConfig } from '../types';
 
 /**
- * DeepSeek (chat.deepseek.com). The sign-in check was checked against the live site in December 2026;
- * the rest are drafts until checked while signed in. See README "Fixing a selector" when the site changes.
+ * DeepSeek (chat.deepseek.com). Checked end to end while signed in, December 2026: send, stream, finish, and a
+ * heading, list, table and code block in the answer (tests/fixtures/deepseek). Its code blocks are a bare <pre>. See README "Fixing a selector" when the site changes.
  */
 export const deepseekSelectors: SelectorConfig = {
   id: 'deepseek',

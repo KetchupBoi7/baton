@@ -12,10 +12,18 @@ export function isUsable(id: ProviderId, settings: Settings, statuses: Statuses,
   return !(st?.state === 'limited' && (st.limitedUntil ?? Infinity) > now);
 }
 
+/** Usable, and not known to be signed out or broken (its last check said so). */
+export function isLikelyReady(id: ProviderId, settings: Settings, statuses: Statuses, now: number): boolean {
+  const state = statuses[id]?.state;
+  return isUsable(id, settings, statuses, now) && state !== 'not-signed-in' && state !== 'broken';
+}
+
 /**
  * Which provider answers next: the one you picked with "Switch now", else the
  * one that answered last, else the first usable one in your priority order.
  * `exclude` holds providers that already failed during this turn.
+ * Providers whose last check said "signed out" or "broken" are tried only when nothing else is
+ * left, because that status can be out of date (you may have signed in since).
  */
 export function pickProvider(
   conv: Conversation,
@@ -24,14 +32,16 @@ export function pickProvider(
   now: number,
   exclude: ReadonlySet<ProviderId> = new Set(),
 ): ProviderId | undefined {
-  const ok = (id?: ProviderId): id is ProviderId =>
+  const ready = (id?: ProviderId): id is ProviderId =>
+    !!id && !exclude.has(id) && isLikelyReady(id, settings, statuses, now);
+  const usable = (id?: ProviderId): id is ProviderId =>
     !!id && !exclude.has(id) && isUsable(id, settings, statuses, now);
-  if (ok(conv.preferredProvider)) return conv.preferredProvider;
-  if (ok(conv.lastProvider)) return conv.lastProvider;
-  return settings.order.find(ok);
+  if (ready(conv.preferredProvider)) return conv.preferredProvider;
+  if (ready(conv.lastProvider)) return conv.lastProvider;
+  return settings.order.find(ready) ?? settings.order.find(usable);
 }
 
-/** Next provider after `current` in priority order, wrapping round. */
+/** Next provider after `current` in priority order, wrapping round, that isn't known to be signed out or broken. */
 export function nextAfter(
   current: ProviderId | undefined,
   settings: Settings,
@@ -42,7 +52,7 @@ export function nextAfter(
   const start = current ? order.indexOf(current) : -1;
   for (let i = 1; i <= order.length; i++) {
     const id = order[(start + i) % order.length];
-    if (id !== current && isUsable(id, settings, statuses, now)) return id;
+    if (id !== current && isLikelyReady(id, settings, statuses, now)) return id;
   }
   return undefined;
 }

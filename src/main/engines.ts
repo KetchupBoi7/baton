@@ -5,7 +5,7 @@ import type { ProviderId } from '../adapters/types';
 import type { EngineReport } from '../core/messages';
 import type { ProviderStatus } from '../core/model';
 import { providerInfo, providerName } from '../core/providers';
-import { getSettings, getStatuses, setStatus } from './store';
+import { getLive, getSettings, getStatuses, patchLive, setStatus } from './store';
 
 /**
  * "Engines" are the provider websites Baton drives: one hidden window per
@@ -118,6 +118,7 @@ export function engineWindow(id: ProviderId): BrowserWindow {
     }
   });
   win.on('page-title-updated', (e) => e.preventDefault());
+  watchForCrashes(id, win);
   // Sign-in pop-ups (e.g. "Continue with Google") open in the same saved session.
   win.webContents.setWindowOpenHandler(() => ({
     action: 'allow',
@@ -125,6 +126,46 @@ export function engineWindow(id: ProviderId): BrowserWindow {
   }));
   windows.set(id, win);
   return win;
+}
+
+/**
+ * A hidden page that crashes or freezes would otherwise look like Baton itself is broken.
+ * Reload it once; if it fails again within a few minutes, mark the provider broken and say why.
+ */
+const RECOVERY_WINDOW_MS = 5 * 60_000;
+const HANG_GRACE_MS = 15_000;
+const recoveries = new Map<ProviderId, number>();
+
+function watchForCrashes(id: ProviderId, win: BrowserWindow) {
+  const recover = async (what: string) => {
+    if (quitting || win.isDestroyed()) return;
+    const last = recoveries.get(id) ?? 0;
+    if (Date.now() - last < RECOVERY_WINDOW_MS) {
+      await setStatus(id, {
+        state: 'broken',
+        detail: `${providerName(id)}'s page ${what} twice in a few minutes. Click ↻ to try again, or Open to look.`,
+      });
+      return;
+    }
+    recoveries.set(id, Date.now());
+    const url = win.webContents.getURL();
+    const cfg = configFor(id);
+    win.loadURL(url && cfg?.urlPattern.test(url) ? url : providerInfo(id).homeUrl).catch(() => undefined);
+  };
+  win.webContents.on('render-process-gone', (_e, details) => {
+    if (details.reason === 'clean-exit') return;
+    void recover(details.reason === 'oom' ? 'ran out of memory' : 'crashed');
+  });
+  let hangTimer: NodeJS.Timeout | undefined;
+  win.on('unresponsive', () => {
+    clearTimeout(hangTimer);
+    hangTimer = setTimeout(() => {
+      if (win.isDestroyed()) return;
+      // Still frozen: end the page's process; 'render-process-gone' then reloads it.
+      win.webContents.forcefullyCrashRenderer();
+    }, HANG_GRACE_MS);
+  });
+  win.on('responsive', () => clearTimeout(hangTimer));
 }
 
 let reqCounter = 0;
@@ -211,6 +252,30 @@ export async function refreshAll() {
       }
     }),
   );
+}
+
+/**
+ * When a provider's limit should have reset, look at its page again. If it really is free,
+ * the panel turns green and (when nothing else is on screen) Baton says so.
+ */
+export function startLimitWatch(everyMs = 60_000) {
+  setInterval(async () => {
+    const [statuses, live] = await Promise.all([getStatuses(), getLive()]);
+    if (live.busy) return;
+    for (const [id, st] of Object.entries(statuses) as [ProviderId, ProviderStatus | undefined][]) {
+      if (st?.state !== 'limited' || !st.limitedUntil || st.limitedUntil > Date.now()) continue;
+      try {
+        const { report } = await ensureEngine(id);
+        const state = await applyReport(report);
+        const now = await getLive();
+        if (state === 'ready' && !now.busy && !now.notice) {
+          await patchLive({ notice: { kind: 'info', text: `${providerName(id)} is available again.` } });
+        }
+      } catch {
+        /* the next round tries again */
+      }
+    }
+  }, everyMs);
 }
 
 export function engineContents(id: ProviderId) {

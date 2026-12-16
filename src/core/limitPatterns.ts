@@ -27,11 +27,12 @@ export function firstMatch(text: string, patterns: RegExp[]): Match | undefined 
  * into a timestamp. Returns undefined if no time is found.
  */
 export function parseResetTime(text: string, now = new Date()): number | undefined {
-  const rel = text.match(/in (\d+)\s*(hours?|hrs?|minutes?|mins?)/i);
+  // "in 3 hours", "in 45 minutes", "in 2 hours and 15 minutes", "in 1 hr 5 min", "in 2h 30m"
+  const rel = text.match(/\bin\s+(\d+)\s*(hours?|hrs?|h|minutes?|mins?|m)\b(?:\s*(?:and|,)?\s*(\d+)\s*(minutes?|mins?|m)\b)?/i);
   if (rel) {
-    const n = Number(rel[1]);
-    const ms = /^h/i.test(rel[2]) ? n * 3600_000 : n * 60_000;
-    return now.getTime() + ms;
+    const first = Number(rel[1]) * (/^h/i.test(rel[2]) ? 3600_000 : 60_000);
+    const extra = rel[3] ? Number(rel[3]) * 60_000 : 0;
+    return now.getTime() + first + extra;
   }
   const abs = text.match(/(?:until|after|at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/i);
   if (!abs) return undefined;
@@ -44,6 +45,7 @@ export function parseResetTime(text: string, now = new Date()): number | undefin
   if (ampm === 'am' && h === 12) h = 0;
   const t = new Date(now);
   t.setHours(h, m, 0, 0);
+  if (/\btomorrow\b/i.test(text) && t.getDate() === now.getDate()) t.setDate(t.getDate() + 1);
   if (t.getTime() <= now.getTime()) t.setDate(t.getDate() + 1);
   return t.getTime();
 }

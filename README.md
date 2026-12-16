@@ -67,10 +67,16 @@ Never use it while signed in on a shared computer.
 Limit detection also matches wording (`limitPatterns` plus the shared ones in `src/core/limitPatterns.ts`),
 so a new banner text is a one-line regex addition.
 
-**How far each provider is checked** (December 2026): ChatGPT is tested end to end. For Gemini, Grok,
-Perplexity and Le Chat, the prompt box, send button and sign-in check were checked on the live site; their
-message selectors are still drafts. Claude, DeepSeek and Copilot showed sign-in pages, so only their
-sign-in check is confirmed. Each `selectors.ts` file says the same at the top.
+**How far each provider is checked** (December 2026): ChatGPT, Gemini and DeepSeek are tested end to end
+while signed in (send, stream, finish, handoff), and a real answer from each is kept in `tests/fixtures/`, so
+`npm test` shows when one of those sites changes. For Grok, Perplexity and Le Chat, the prompt box, send button and
+sign-in check were checked on the live site; their message selectors are still drafts. For Claude and Copilot only
+the sign-in check is confirmed. Each `selectors.ts` file says the same at the top.
+
+**Recording a page fixture:** start Baton with `BATON_DEBUG_PORT`, get an answer to a harmless test prompt, then run
+`node scripts/record-fixture.mjs <provider> "<assistant message selector>"`. It saves the newest answer to
+`tests/fixtures/<provider>/answer.html` with the page's ids, tracking values and styles removed. Read it before
+committing, and add the provider to `tests/unit/fixtures.test.ts`.
 
 ## Building the installer and the website
 - **Releasing:** bump `version` in `package.json`, commit, then push an annotated tag:

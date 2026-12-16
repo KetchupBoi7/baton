@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ProviderId } from '../adapters/types';
 import type { Snapshot, UiCommand, UiResponse } from '../core/messages';
 import { providers, setTestMode } from '../core/providers';
-import { refreshAll, setQuitting, showEngine } from './engines';
+import { refreshAll, setQuitting, showEngine, startLimitWatch } from './engines';
 import { installUpdate, startUpdateChecks } from './updater';
 import { cancelCountdown, retry, sendMessage, stop, switchNow } from './orchestrator';
 import {
@@ -37,7 +37,10 @@ if (!app.requestSingleInstanceLock()) {
     createRelayWindow();
     // Check every provider at start, so the panel never shows a status saved by an older version.
     // (Skipped in tests, which set up their fake providers first.)
-    if (process.env.RELAY_TEST !== '1') void refreshAll();
+    if (process.env.RELAY_TEST !== '1') {
+      void refreshAll();
+      startLimitWatch();
+    }
     startUpdateChecks();
   });
 }

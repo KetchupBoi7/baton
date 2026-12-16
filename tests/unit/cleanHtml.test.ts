@@ -70,3 +70,71 @@ describe('toMarkdown tables', () => {
     expect(toMarkdown(el)).toBe('Result:\n\n| Seat | Person |\n| --- | --- |\n| 1 | D |\n| 2 | A \\| B |');
   });
 });
+
+describe('code drawn by a code editor (ChatGPT, Dec 2026)', () => {
+  const block = () => {
+    const el = document.createElement('div');
+    el.innerHTML = `<p>Here:</p><div data-chatgpt-copy-code="def f():&#10;    return 1"><div data-code-block="true" data-language="python"><div class="hdr"><span>Python</span><button>Copy</button></div>
+      <div class="cm-editor"><div class="cm-scroller"><div class="cm-content" contenteditable="true" role="textbox" data-language="python">
+      <div class="cm-line"><span class="kw">def</span> f():</div><div class="cm-line">    <span>return</span> 1</div></div></div></div></div></div><p>Done.</p>`;
+    return el;
+  };
+
+  it('shows it as a code block with its language', () => {
+    const html = toCleanHtml(block());
+    expect(html).toContain('<pre><div>python</div><code class="language-python">def f():\n    return 1</code></pre>');
+    expect(html).not.toContain('contenteditable');
+    expect(html).not.toContain('Copy');
+  });
+
+  it('hands it over as a fenced block', async () => {
+    const { toMarkdown } = await import('../../src/adapters/dom');
+    expect(toMarkdown(block())).toBe('Here:\n\n```python\ndef f():\n    return 1\n```\n\nDone.');
+  });
+
+  it('leaves the page itself alone', () => {
+    const el = block();
+    toCleanHtml(el);
+    expect(el.querySelector('.cm-editor')).not.toBeNull();
+  });
+});
+
+describe('pages that enforce Trusted Types (Gemini)', () => {
+  it('converts to Markdown without parsing HTML strings', async () => {
+    const { toMarkdown } = await import('../../src/adapters/dom');
+    const el = document.createElement('div');
+    el.innerHTML = '<h1>Tea</h1><ul><li>Green</li></ul><!---->';
+    // On such pages, any HTML-from-a-string parsing throws.
+    const impl = document.implementation;
+    const orig = impl.createHTMLDocument;
+    impl.createHTMLDocument = () => { throw new TypeError("requires 'TrustedHTML' assignment"); };
+    try {
+      expect(toMarkdown(el)).toBe('# Tea\n\n-   Green');
+    } finally {
+      impl.createHTMLDocument = orig;
+    }
+  });
+
+  it('drops framework comments from the shown answer', () => {
+    const el = document.createElement('div');
+    el.innerHTML = '<p>Hi<!----></p><!---->';
+    expect(toCleanHtml(el)).toBe('<p>Hi</p>');
+  });
+});
+
+describe('a bare <pre> code block (DeepSeek, Dec 2026)', () => {
+  const block = () => {
+    const el = document.createElement('div');
+    el.innerHTML = `<div class="md-code-block"><div class="banner"><div><span>python</span></div><div><div role="button">Copy</div><div role="button">Download</div></div></div><pre><span><span>print</span><span>(</span><span>'juice'</span><span>)</span></span></pre></div>`;
+    return el;
+  };
+  it('shows it as code with its language', () => {
+    expect(toCleanHtml(block())).toContain(`<pre><code class="language-python">print('juice')</code></pre>`);
+  });
+  it('hands it over as a fenced block, without the Copy and Download buttons', async () => {
+    const { toMarkdown } = await import('../../src/adapters/dom');
+    const md = toMarkdown(block());
+    expect(md).toContain("```python\nprint('juice')\n```");
+    expect(md).not.toMatch(/Copy|Download/);
+  });
+});
