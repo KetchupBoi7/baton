@@ -106,6 +106,7 @@ export default function App() {
                 <li>keep your chats in one file on your own computer</li>
                 <li>tell you which AI wrote each answer</li>
                 <li>finish an answer that got cut off halfway</li>
+                <li>update itself from GitHub, which sees only a version check</li>
               </ul>
             </div>
             <div>

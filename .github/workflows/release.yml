@@ -1,0 +1,130 @@
+# Builds the Windows installer on GitHub (not on anyone's PC) when a version tag is pushed,
+# signs it through SignPath Foundation once that is set up, and publishes the GitHub Release
+# that the website's Download button and Baton's auto-update both read.
+#
+# To release: bump "version" in package.json, commit, then
+#   git tag -a v1.2.3 -m "release notes" && git push origin v1.2.3
+#
+# Signing switches on when the repository variable SIGNPATH_ORGANIZATION_ID and the secret
+# SIGNPATH_API_TOKEN exist. Until then the installer is published unsigned. See docs/SIGNING.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Tag matches package.json
+        id: ver
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run e2e
+
+      # 1. The app folder (release/win-unpacked, with the security fuses applied), the installer,
+      #    and latest.yml for auto-update. Without signing, this is what gets published.
+      - name: Build app and installer
+        run: npx electron-builder --win --publish never
+
+      # 2. Sign Baton.exe (signing request approved by the maintainer on signpath.io).
+      - name: Upload app folder for signing
+        if: env.SIGN == 'true'
+        id: unsigned-app
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app
+          path: release/win-unpacked/
+      - name: Sign app
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: baton
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: release/win-unpacked-signed
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+      - name: Use the signed app folder
+        if: env.SIGN == 'true'
+        shell: bash
+        run: rm -rf release/win-unpacked && mv release/win-unpacked-signed release/win-unpacked
+
+      # 3. Rebuild the installer around the signed folder (this also rewrites latest.yml).
+      - name: Rebuild installer around the signed app
+        if: env.SIGN == 'true'
+        run: npx electron-builder --win nsis --prepackaged release/win-unpacked --publish never
+
+      # 4. Sign the installer, then fix latest.yml's hash to match the signed file.
+      - name: Upload installer for signing
+        if: env.SIGN == 'true'
+        id: unsigned-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: release/Baton-Setup.exe
+      - name: Sign installer
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: baton
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: release/signed-installer
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+      - name: Use the signed installer
+        if: env.SIGN == 'true'
+        shell: bash
+        run: |
+          mv -f release/signed-installer/Baton-Setup.exe release/Baton-Setup.exe
+          node scripts/rehash-latest-yml.mjs release/latest.yml release/Baton-Setup.exe
+          # The block map describes the unsigned bytes; without it the updater simply downloads the whole file.
+          rm -f release/Baton-Setup.exe.blockmap
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash release/Baton-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Baton-Setup.exe" | Out-File -Encoding ascii -NoNewline release/Baton-Setup.exe.sha256
+          "SHA-256: $h"
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files="release/Baton-Setup.exe release/latest.yml release/Baton-Setup.exe.sha256"
+          [ -f release/Baton-Setup.exe.blockmap ] && files="$files release/Baton-Setup.exe.blockmap"
+          gh release create "$GITHUB_REF_NAME" $files --title "Baton ${GITHUB_REF_NAME#v}" --notes-from-tag --verify-tag

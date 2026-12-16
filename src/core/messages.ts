@@ -13,7 +13,8 @@ export type UiCommand =
   | { type: 'open-provider'; provider: ProviderId }
   | { type: 'check-providers' }
   | { type: 'save-settings'; settings: Settings }
-  | { type: 'delete-conversation'; convId: string };
+  | { type: 'delete-conversation'; convId: string }
+  | { type: 'install-update' };
 
 export type UiResponse = { ok: true; convId?: string } | { ok: false; error: string };
 

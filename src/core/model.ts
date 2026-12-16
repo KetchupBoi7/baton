@@ -83,4 +83,6 @@ export interface LiveState {
   /** The same reply as the provider formats it. */
   draftHtml?: string;
   notice?: Notice;
+  /** A newer Baton has been downloaded and installs on restart. */
+  updateReady?: string;
 }

@@ -1,0 +1,37 @@
+# Checks every change to the app: types, unit tests and the end-to-end tests (fake AI sites, no accounts).
+name: Check app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['site/**', '**.md', '.github/workflows/pages.yml']
+  pull_request:
+    paths-ignore: ['site/**', '**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore

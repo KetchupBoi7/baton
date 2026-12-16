@@ -4,6 +4,7 @@ import type { ProviderId } from '../adapters/types';
 import type { Snapshot, UiCommand, UiResponse } from '../core/messages';
 import { providers, setTestMode } from '../core/providers';
 import { refreshAll, setQuitting, showEngine } from './engines';
+import { installUpdate, startUpdateChecks } from './updater';
 import { cancelCountdown, retry, sendMessage, stop, switchNow } from './orchestrator';
 import {
   changes, deleteConversation, flushStore, getConversation, getLive, getSettings, getStatuses,
@@ -37,6 +38,7 @@ if (!app.requestSingleInstanceLock()) {
     // Check every provider at start, so the panel never shows a status saved by an older version.
     // (Skipped in tests, which set up their fake providers first.)
     if (process.env.RELAY_TEST !== '1') void refreshAll();
+    startUpdateChecks();
   });
 }
 
@@ -137,6 +139,9 @@ async function handle(cmd: UiCommand): Promise<UiResponse> {
       return { ok: true };
     case 'delete-conversation':
       await deleteConversation(cmd.convId);
+      return { ok: true };
+    case 'install-update':
+      installUpdate();
       return { ok: true };
   }
 }

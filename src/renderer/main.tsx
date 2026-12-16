@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { providerName } from '../core/providers';
 import { pendingRequest } from '../core/routing';
 import { ChatView } from './ChatView';
-import { NoticeBar } from './NoticeBar';
+import { NoticeBar, UpdateBar } from './NoticeBar';
 import { ProvidersPanel } from './ProvidersPanel';
 import { SettingsDialog } from './SettingsDialog';
 import { command, useRelayState } from './useRelayState';
@@ -70,6 +70,7 @@ function App() {
             <button class="ghost small" onClick={() => command({ type: 'switch-now', convId: conv.id })}>Switch provider</button>
           )}
         </header>
+        <UpdateBar version={live.updateReady} />
         <NoticeBar notice={live.notice} convId={conv?.id ?? live.convId} />
         <div class="scroll">
           <ChatView conv={conv} live={live} />

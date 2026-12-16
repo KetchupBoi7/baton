@@ -3,6 +3,17 @@ import type { Notice } from '../core/model';
 import { providerName } from '../core/providers';
 import { command } from './useRelayState';
 
+/** Shown when a newer Baton has downloaded; it installs on restart (or next time you quit). */
+export function UpdateBar({ version }: { version?: string }) {
+  if (!version) return null;
+  return (
+    <div class="notice info" role="status">
+      <span>Baton {version} is ready. It installs when you restart.</span>
+      <button onClick={() => command({ type: 'install-update' })}>Restart now</button>
+    </div>
+  );
+}
+
 export function NoticeBar({ notice, convId }: { notice?: Notice; convId?: string }) {
   const [, force] = useState(0);
   useEffect(() => {

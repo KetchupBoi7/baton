@@ -6,7 +6,8 @@ You type in the **Relay window**. Baton pastes your message into the provider's 
 inside the app, hidden), reads the answer back, and when that provider hits its usage limit it moves the
 conversation to the next one automatically. No API keys, and no servers of ours: your chats and settings are
 in one file on your computer (`%APPDATA%\Baton\relay-data.json`), and each provider's login is saved
-in the app's own browser storage.
+in the app's own browser storage. The only other place Baton connects to is GitHub, to check for and
+download new versions of itself. That check sends nothing about you or your chats.
 
 > **Terms of service.** Automating these websites may break their terms of use. Baton only drives
 > pages you are already signed in to, for your own personal use. It never signs in for you, never solves
@@ -15,8 +16,16 @@ in the app's own browser storage.
 
 ## Download
 Get the Windows installer from the [Baton website](https://ketchupboi7.github.io/baton/) or the
-[latest release](https://github.com/KetchupBoi7/baton/releases/latest). Windows may warn that the app isn't
-code-signed: choose More info, then Run anyway.
+[latest release](https://github.com/KetchupBoi7/baton/releases/latest). Each release includes a
+`Baton-Setup.exe.sha256` file; to check your download, run
+`Get-FileHash Baton-Setup.exe` in PowerShell and compare the two.
+
+Windows may warn that the app isn't code-signed: choose More info, then Run anyway. (Signing through
+SignPath Foundation is being set up; see [docs/SIGNING.md](docs/SIGNING.md).) On PCs with Smart App Control
+turned on, Windows may block Baton entirely until it is signed.
+
+Once installed, Baton updates itself. It checks GitHub for a new version at start and every few hours,
+downloads it in the background, and installs it when you restart.
 
 ## Run it from source
 1. `npm install` (downloads Electron the first time).
@@ -64,8 +73,13 @@ message selectors are still drafts. Claude, DeepSeek and Copilot showed sign-in 
 sign-in check is confirmed. Each `selectors.ts` file says the same at the top.
 
 ## Building the installer and the website
-- `npm run dist` builds `release/Baton-Setup.exe`. Attach it to a GitHub release with the same file name,
-  so the website's download link (`releases/latest/download/Baton-Setup.exe`) always gets the newest one.
+- **Releasing:** bump `version` in `package.json`, commit, then push an annotated tag:
+  `git tag -a v1.2.3 -m "What changed"` and `git push origin v1.2.3`. GitHub Actions
+  (`.github/workflows/release.yml`) tests, builds, signs (once SignPath is set up) and publishes the release
+  with `Baton-Setup.exe`, its SHA-256 and `latest.yml` (what auto-update reads). The tag message becomes the release notes.
+- `npm run dist` builds the same installer locally in `release/`, for trying it out.
+- The installed app has Electron's security fuses set (see `build.electronFuses` in `package.json`): it can't be run
+  as plain Node, refuses changed app files, and encrypts saved sign-ins on disk.
 - `site/` is the download page (React + Vite, with animated text from [React Bits](https://reactbits.dev)).
   `cd site`, `npm install`, `npm run dev`. Pushing changes under `site/` to `main` publishes it to GitHub Pages.
 - `node scripts/make-icon.mjs` redraws the pixel-art icon.

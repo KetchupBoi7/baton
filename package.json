@@ -1,9 +1,14 @@
 {
   "name": "baton",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Desktop app: one chat window that relays your conversation across the free AI chat websites you are signed in to.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KetchupBoi7/baton.git"
+  },
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
@@ -15,6 +20,7 @@
   },
   "dependencies": {
     "dompurify": "^3.5.1",
+    "electron-updater": "^6.8.11",
     "marked": "^18.4.2",
     "preact": "^11.3.0",
     "turndown": "^7.2.5"
@@ -57,6 +63,22 @@
       "oneClick": true,
       "perMachine": false,
       "shortcutName": "Baton"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "KetchupBoi7",
+        "repo": "baton",
+        "releaseType": "release"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableCookieEncryption": true,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
     }
   }
 }
