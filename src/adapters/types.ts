@@ -47,6 +47,8 @@ export interface SelectorConfig {
   userMessage: string[];
   /** Elements that exist only when you are signed out. */
   signedOutIndicators: string[];
+  /** A visible link or button with exactly this text means "signed out", e.g. /^sign in$/i. */
+  signedOutText?: RegExp;
   /** URL paths that mean "signed out", e.g. /^\/login/. */
   signedOutPaths: RegExp[];
   /** Extra provider-specific wording, checked before the shared patterns. */

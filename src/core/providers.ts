@@ -12,12 +12,12 @@ export interface ProviderInfo {
 const REAL: ProviderInfo[] = [
   { id: 'chatgpt', name: 'ChatGPT', homeUrl: 'https://chatgpt.com/', implemented: true },
   { id: 'claude', name: 'Claude', homeUrl: 'https://claude.ai/new', implemented: true },
-  { id: 'gemini', name: 'Gemini', homeUrl: 'https://gemini.google.com/app', implemented: false },
-  { id: 'deepseek', name: 'DeepSeek', homeUrl: 'https://chat.deepseek.com/', implemented: false },
-  { id: 'mistral', name: 'Le Chat', homeUrl: 'https://chat.mistral.ai/chat', implemented: false },
-  { id: 'copilot', name: 'Copilot', homeUrl: 'https://copilot.microsoft.com/', implemented: false },
-  { id: 'perplexity', name: 'Perplexity', homeUrl: 'https://www.perplexity.ai/', implemented: false },
-  { id: 'grok', name: 'Grok', homeUrl: 'https://grok.com/', implemented: false },
+  { id: 'gemini', name: 'Gemini', homeUrl: 'https://gemini.google.com/app', implemented: true },
+  { id: 'deepseek', name: 'DeepSeek', homeUrl: 'https://chat.deepseek.com/', implemented: true },
+  { id: 'mistral', name: 'Le Chat', homeUrl: 'https://chat.mistral.ai/chat', implemented: true },
+  { id: 'copilot', name: 'Copilot', homeUrl: 'https://copilot.com/', implemented: true },
+  { id: 'perplexity', name: 'Perplexity', homeUrl: 'https://www.perplexity.ai/', implemented: true },
+  { id: 'grok', name: 'Grok', homeUrl: 'https://grok.com/', implemented: true },
 ];
 
 /** Stand-ins served by tests/fake-provider/server.mjs, used only when RELAY_TEST=1. */

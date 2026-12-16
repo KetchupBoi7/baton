@@ -1,6 +1,6 @@
 import ASCIIText from './reactbits/ASCIIText.jsx';
 import DecryptedText from './reactbits/DecryptedText.jsx';
-import LetterGlitch from './reactbits/LetterGlitch.jsx';
+import DotField from './DotField.jsx';
 import RelayTrack from './RelayTrack.jsx';
 import { DOWNLOAD, RELEASES, REPO } from './links.js';
 
@@ -21,15 +21,16 @@ const STEPS = [
   ['Carry on', 'The next AI gets the conversation so far, answers your message, and the chat keeps going.'],
 ];
 
+// "works": tested end to end. "early": supported, still being tested against the live site.
 const PROVIDERS = [
   ['ChatGPT', 'works'],
-  ['Claude', 'works'],
-  ['Gemini', 'planned'],
-  ['DeepSeek', 'planned'],
-  ['Le Chat', 'planned'],
-  ['Copilot', 'planned'],
-  ['Perplexity', 'planned'],
-  ['Grok', 'planned'],
+  ['Claude', 'early'],
+  ['Gemini', 'early'],
+  ['DeepSeek', 'early'],
+  ['Le Chat', 'early'],
+  ['Copilot', 'early'],
+  ['Perplexity', 'early'],
+  ['Grok', 'early'],
 ];
 
 export default function App() {
@@ -37,18 +38,7 @@ export default function App() {
     <>
       <header className="hero">
         <div className="hero-bg" aria-hidden="true">
-          <LetterGlitch
-            baseColor="#ffffff"
-            glitchColors={['#ffffff', '#8c8c8c', '#3a3a3a']}
-            backgroundColor="#000000"
-            baseOpacity={0.09}
-            glitchAmount={0.35}
-            centerFade={0.85}
-            edgeFade={0.2}
-            fontSize={13}
-            speed={0.6}
-            clickEffect="none"
-          />
+          <DotField />
         </div>
         <div className="hero-inner">
           <div className="wordmark">
@@ -136,7 +126,7 @@ export default function App() {
             {PROVIDERS.map(([name, state]) => (
               <span key={name} role="row" className={state === 'works' ? 'row ok' : 'row'}>
                 <span role="cell">{name.padEnd(14, '.')}</span>
-                <span role="cell">{state === 'works' ? ' works' : ' planned'}</span>
+                <span role="cell">{state === 'works' ? ' works' : ' early, being tested'}</span>
                 {'\n'}
               </span>
             ))}

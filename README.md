@@ -1,7 +1,7 @@
 # Baton
 
 A Windows desktop app: one chat window that keeps a conversation going across the free AI chat sites
-you're signed in to (ChatGPT and Claude now; Gemini, DeepSeek, Le Chat, Copilot, Perplexity and Grok later).
+you're signed in to: ChatGPT, Claude, Gemini, DeepSeek, Le Chat, Copilot, Perplexity and Grok.
 You type in the **Relay window**. Baton pastes your message into the provider's real website (running
 inside the app, hidden), reads the answer back, and when that provider hits its usage limit it moves the
 conversation to the next one automatically. No API keys, and no servers of ours: your chats and settings are
@@ -51,11 +51,17 @@ with a message like `Selector "composer" matched nothing. Fix it in src/adapters
    `selectors.ts`. Each field is a list of fallbacks, tried in order.
 3. `npm run build`, then restart the app with `npm start`.
 
+To inspect a provider page from a script, start the app with `$env:BATON_DEBUG_PORT = '9339'; npm start`.
+That opens Chromium's debugging port on 127.0.0.1 only, so tools on this computer can read the pages.
+Never use it while signed in on a shared computer.
+
 Limit detection also matches wording (`limitPatterns` plus the shared ones in `src/core/limitPatterns.ts`),
 so a new banner text is a one-line regex addition.
 
-**The ChatGPT and Claude selectors are drafts** written from the sites as of late 2025. Check them on
-your signed-in pages before relying on them.
+**How far each provider is checked** (December 2026): ChatGPT is tested end to end. For Gemini, Grok,
+Perplexity and Le Chat, the prompt box, send button and sign-in check were checked on the live site; their
+message selectors are still drafts. Claude, DeepSeek and Copilot showed sign-in pages, so only their
+sign-in check is confirmed. Each `selectors.ts` file says the same at the top.
 
 ## Building the installer and the website
 - `npm run dist` builds `release/Baton-Setup.exe`. Attach it to a GitHub release with the same file name,
@@ -88,6 +94,5 @@ your signed-in pages before relying on them.
 - [ ] Relay window DevTools → Network: no requests anywhere (only provider windows talk to the internet).
 
 ## Roadmap
-M2 Gemini, DeepSeek, Le Chat, and summarize-on-handoff · M3 Copilot, Perplexity, Grok · M4 local rolling summary,
-import a chat started on a site, export · Later: optional API-key providers through the same adapter
-interface; a Windows installer (electron-builder) and a download page if you decide to share it.
+Check every provider's message selectors while signed in; summarize-on-handoff; local rolling summary;
+import a chat started on a site; export. Later: optional API-key providers through the same adapter interface.

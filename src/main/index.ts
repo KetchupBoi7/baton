@@ -14,6 +14,11 @@ import {
 // RELAY_USER_DATA points the app at a throwaway data folder.
 setTestMode(process.env.RELAY_TEST === '1');
 if (process.env.RELAY_USER_DATA) app.setPath('userData', process.env.RELAY_USER_DATA);
+// BATON_DEBUG_PORT lets a developer inspect the provider pages (to fix selectors) from this computer only.
+if (process.env.BATON_DEBUG_PORT) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.BATON_DEBUG_PORT);
+  app.commandLine.appendSwitch('remote-debugging-address', '127.0.0.1');
+}
 
 let relayWindow: BrowserWindow | undefined;
 
@@ -29,6 +34,9 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     loadStore();
     createRelayWindow();
+    // Check every provider at start, so the panel never shows a status saved by an older version.
+    // (Skipped in tests, which set up their fake providers first.)
+    if (process.env.RELAY_TEST !== '1') void refreshAll();
   });
 }
 

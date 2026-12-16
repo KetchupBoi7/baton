@@ -51,7 +51,7 @@ export class BaseAdapter implements ProviderAdapter {
 
   isLimited(): LimitState {
     const c = this.config;
-    if (c.signedOutPaths.some((re) => re.test(location.pathname)) || queryFirst(c.signedOutIndicators)) {
+    if (c.signedOutPaths.some((re) => re.test(location.pathname)) || queryFirst(c.signedOutIndicators) || this.hasSignInButton()) {
       return { kind: 'not-signed-in' };
     }
     const text = this.chromeText();
@@ -65,6 +65,15 @@ export class BaseAdapter implements ProviderAdapter {
       return { kind: 'hard-limit', message: line, resetsAt: parseResetTime(line) };
     }
     return { kind: 'ok' };
+  }
+
+  /** A visible "Sign in" link or button, for sites that let you chat signed out. */
+  protected hasSignInButton(): boolean {
+    const re = this.config.signedOutText;
+    if (!re) return false;
+    return [...document.querySelectorAll('a, button')].some(
+      (el) => re.test(el.textContent?.trim() ?? '') && (el as HTMLElement).offsetParent !== null,
+    );
   }
 
   isGenerating(): boolean {

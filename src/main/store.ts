@@ -70,6 +70,12 @@ export async function getSettings(): Promise<Settings> {
   // Providers added in a newer version go to the end of your order.
   for (const id of ids) if (!s.order.includes(id)) s.order.push(id);
   s.order = s.order.filter((id) => ids.includes(id));
+  // A provider that gained an adapter since you last saved settings starts switched on.
+  if (!isTestMode()) {
+    const known = new Set(s.knownProviders ?? []);
+    for (const p of providers()) if (p.implemented && !known.has(p.id)) s.enabled[p.id] = true;
+    s.knownProviders = providers().filter((p) => p.implemented).map((p) => p.id);
+  }
   return s;
 }
 export async function saveSettings(s: Settings) {

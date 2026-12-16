@@ -198,12 +198,17 @@ export async function showEngine(id: ProviderId) {
   win.focus();
 }
 
+/** Load every enabled provider that has an adapter, and record its current state. */
 export async function refreshAll() {
+  const settings = await getSettings();
+  const ids = settings.order.filter((id) => settings.enabled[id] && configFor(id));
   await Promise.all(
-    [...windows].map(async ([id, win]) => {
-      if (win.isDestroyed() || !win.webContents.getURL()) return;
-      const report = await queryStatus(id, win);
-      if (report) await applyReport(report);
+    ids.map(async (id) => {
+      try {
+        await ensureEngine(id);
+      } catch (err) {
+        await setStatus(id, { state: 'broken', detail: err instanceof Error ? err.message : String(err) });
+      }
     }),
   );
 }

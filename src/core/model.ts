@@ -57,6 +57,8 @@ export interface Settings {
   autoSendDelayMs: number;
   /** How long a limited provider is skipped when the site gives no reset time. */
   defaultCooldownMs: number;
+  /** Providers that had an adapter when settings were last saved (so new ones can start switched on). */
+  knownProviders?: ProviderId[];
 }
 
 export type Notice =
